@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    paths: ['software/**', '.github/workflows/ci.yaml']
+  pull_request:
+    paths: ['software/**', '.github/workflows/ci.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ hashFiles('software/platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - run: pio run
+        working-directory: software
+      # Built without the PixArt SROM, which cannot be redistributed (see software/README.md).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: software/.pio/build/xiao_esp32s3/firmware.factory.bin
+          if-no-files-found: error

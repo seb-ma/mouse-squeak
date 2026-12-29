@@ -1,0 +1,3 @@
+"Comment","Designator","Quantity","LCSC Part #","Note"
+"Vibration motor LCM0834A1195F 3V 8mm, brushed, with leads","M1","1","C2759983","hand-soldered: red wire to TP4 (+), the other to TP3 (-). Alternative: Seeed 316040001, Mouser 713-316040001"
+"PixArt LM19-LSI lens for PMW3360","U3","1","","order as a set with the PMW3360 sensor (no LCSC reference found); goes under the PCB"

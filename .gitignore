@@ -1,0 +1,20 @@
+# KiCad : local history, automatic backups, interface state
+.history/
+squeak-backups/
+*.kicad_prl
+fp-info-cache
+~*.lck
+_autosave-*
+
+# PlatformIO
+.pio/
+
+# PixArt firmware blob, not redistributable
+software/src/srom_3360.h
+
+# Invoices (personal data)
+factures/
+
+# Backups and autorouter export
+*.bak
+*.dsn

@@ -1,0 +1,6 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "squeak_symbols") (type "KiCad") (uri "${KIPRJMOD}/lib/squeak_symbols.kicad_sym") (options "") (descr ""))
+	(lib (name "Seeed_Studio_XIAO_Series") (type "KiCad") (uri "${KIPRJMOD}/lib/Seeed_Studio_XIAO_Series.kicad_sym") (options "") (descr ""))
+	(lib (name "D2F-01") (type "KiCad") (uri "${KIPRJMOD}/lib/D2F-01.kicad_sym") (options "") (descr ""))
+)

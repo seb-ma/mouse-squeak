@@ -1,0 +1,5 @@
+# repeat=N repeats the pattern N times (1 to 100)
+# here: 3 shakes of 80 ms, 60 ms apart
+repeat=3
+200 80
+0 60
