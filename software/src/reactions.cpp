@@ -7,6 +7,7 @@
 #include "burst.h"
 #include "config.h"
 #include "led.h"
+#include "pick.h"
 #include "sdcard.h"
 #include "vibration.h"
 
@@ -52,6 +53,8 @@ void setDefaults(int i) {
   c.cooldownMs = Cfg::DEFAULT_COOLDOWN_MS;
   c.threshold = Cfg::MOVE_THRESHOLD_COUNTS;
   c.volume = settings.volume;
+  bool certain = i == (int)Action::Boot || i == (int)Action::Connected || i == (int)Action::Disconnected;
+  c.probability = settings.probabilityOf(NAMES[i], !certain);
   switch ((Action)i) {
     case Action::MouseMove: c.cooldownMs = Cfg::MOVE_COOLDOWN_MS; break;
     case Action::Sound: c.cooldownMs = Cfg::SOUND_COOLDOWN_MS; c.threshold = settings.soundThreshold; break;
@@ -134,17 +137,21 @@ void handle(int i) {
   }
   if (lastTrigger[i] && now - lastTrigger[i] < c.cooldownMs) return;
   lastTrigger[i] = now ? now : 1;
+  // Draw after the cooldown: a failed draw counts as a trigger, and a gesture which fails lets the simple actions play
+  if (c.probability < 100 && random(100) >= c.probability) return;
 
   bool soundPlayed = false;
-  if (c.nSounds && Storage::ready()) {
+  int sound = pickWeighted(c.sounds, c.nSounds, esp_random());
+  if (sound >= 0 && Storage::ready()) {
     char path[96];
-    snprintf(path, sizeof(path), "/actions/%s/%s", NAMES[i], c.sounds[random(c.nSounds)]);
+    snprintf(path, sizeof(path), "/actions/%s/%s", NAMES[i], c.sounds[sound]);
     Audio::playFile(path, c.volume);
     soundPlayed = true;
   }
   uint32_t vibMs = 0;
-  if (c.nVibs && Storage::ready()) {
-    vibMs = playVibFile(i, c.vibs[random(c.nVibs)]);
+  int vib = pickWeighted(c.vibs, c.nVibs, esp_random());
+  if (vib >= 0 && Storage::ready()) {
+    vibMs = playVibFile(i, c.vibs[vib]);
   } else if (settings.fallbackVib && FALLBACK_VIB[i] && !c.nVibs) {
     Vibration::playBuiltin(Vibration::findBuiltin(FALLBACK_VIB[i]));
   }

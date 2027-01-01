@@ -65,8 +65,24 @@ Optional file at the root of the SD card, read at boot: one `key=value` line per
 | `pairing_hold_ms` | SYNCHRO press to pair | 500 to 5000 | 1500 |
 | `pairing_window_s` | duration of the pairing window, in seconds | 10 to 600 | 60 |
 | `erase_bonds_hold_ms` | SYNCHRO press to forget everything | 6000 to 30000 | 8000 |
+| `probability` | chance that an action reacts, in percent (not `boot`, `connected`, `disconnected`) | 0 to 100 | 100 |
+| `probability.<action>` | same for one action, e.g. `probability.click_left` | 0 to 100 | `probability` |
 
 The `volume` and `threshold` of an `action.cfg` take precedence over these values: `sound_threshold` only has an effect if `/actions/sound/action.cfg` has no `threshold`. Thresholds, delays and windows specific to an action (including quick gestures) are set in its `action.cfg`. Pins stay in config.h: they come from the schematic.
+
+### How often an action reacts
+
+Two optional settings, independent of each other:
+
+- **Whether it reacts**: `probability`, from the most specific to the most general: `probability=` in the `action.cfg` of the action, else `probability.<action>=` in `squeak.cfg`, else `probability=` in `squeak.cfg`, else 100. The general value leaves `boot`, `connected` and `disconnected` alone. When the draw fails, there is no sound, vibration nor LED, but `cooldown_ms` applies; a quick gesture which fails lets the simple actions play.
+- **Which file it plays**: a weight in the file name, just before the extension. With `squeak@6.wav`, `meow@3.wav` and `roar.wav`, out of 10 reactions on average 6 play the squeak, 3 the meow and 1 the roar. A file without `@` weighs 1, `@0` disables it, and the same goes for `.vib` files. Sound and vibration are drawn separately. A name has 39 characters at most.
+
+```ini
+# squeak.cfg
+probability=50
+probability.click_left=30
+probability.mouse_move=10
+```
 
 ## The listener: one directory per action
 
@@ -87,7 +103,7 @@ Copy the content of [sdcard_example/](sdcard_example/) to the root of the SD car
 
 In each directory:
 
-- `*.wav`: possible sounds, one is picked at random on each trigger. 16-bit PCM, mono or stereo, at **8, 16, 32, 44.1 or 48 kHz**: the MAX98357A amplifier accepts neither 11.025, 12, 22.05 nor 24 kHz, and a file at another rate stays silent. Mono 16 kHz is advised (the SPI bus is shared with the sensor and the expander).
+- `*.wav`: possible sounds, one is picked at random (see the weights above) each time the action reacts. 16-bit PCM, mono or stereo, at **8, 16, 32, 44.1 or 48 kHz**: the MAX98357A amplifier accepts neither 11.025, 12, 22.05 nor 24 kHz, and a file at another rate stays silent. Mono 16 kHz is advised (the SPI bus is shared with the sensor and the expander).
 - `*.vib`: possible vibrations, one is picked at random. The file holds either the name of a built-in pattern (`heartbeat`), or `power duration_ms` lines (power from 0 to 255); `#` starts a comment. A `repeat=N` line (1 to 100, default 1) repeats the pattern N times, whether it is described by lines or by a built-in name; the total duration is that of the pattern times N, and the microphone ignores all of it. A step lasts 5,000 ms at most, a pattern described by lines has 48 steps at most (the following ones are ignored, the `repeat=` line is still read), and only the first kilobyte of the file is read.
 
   Examples: three 80 ms shakes separated by 60 ms, or the built-in alarm played twice.
@@ -104,7 +120,7 @@ In each directory:
   alarm
   repeat=2
   ```
-- `action.cfg` (optional): `cooldown_ms=300`, `threshold=4000` (`mouse_move` and quick gestures), `window_ms=500` (quick gestures: the threshold must be reached within this delay), `volume=0..100`, `led=RRGGBB:duration_ms` (no effect during the pairing blink). An unreadable or out of range value (1 to 65535 for `threshold` and `window_ms`, 0 to 65535 for durations) is ignored; only the first 511 bytes of the file are read.
+- `action.cfg` (optional): `cooldown_ms=300`, `threshold=4000` (`mouse_move` and quick gestures), `window_ms=500` (quick gestures: the threshold must be reached within this delay), `volume=0..100`, `probability=0..100`, `led=RRGGBB:duration_ms` (no effect during the pairing blink). An unreadable or out of range value (1 to 65535 for `threshold` and `window_ms`, 0 to 65535 for durations) is ignored; only the first 511 bytes of the file are read.
 
 The three quick gestures come on top of the simple actions (the click or notch plays first) and take over them: while a gesture plays its sound or vibration, simple actions are ignored. With no file in their directory, they change nothing.
 

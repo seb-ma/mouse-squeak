@@ -29,6 +29,18 @@ struct Settings {
   uint32_t pairingHoldMs = Cfg::PAIRING_HOLD_MS;
   uint32_t pairingWindowMs = Cfg::PAIRING_WINDOW_MS;
   uint32_t eraseBondsHoldMs = Cfg::ERASE_BONDS_HOLD_MS;
+  // Reaction probabilities in percent: "probability=" for all actions, "probability.<action>=" for one of them
+  static constexpr int MAX_ACTION_PROBABILITIES = 16;
+  uint8_t probability = 100;
+  struct { char action[20]; uint8_t value; } actionProbability[MAX_ACTION_PROBABILITIES] = {};
+  int nActionProbabilities = 0;
+
+  // The general value is ignored if useGeneral is false (startup and connection stay certain unless named)
+  uint8_t probabilityOf(const char* action, bool useGeneral) const {
+    for (int i = nActionProbabilities - 1; i >= 0; i--)  // the last line wins
+      if (!strcmp(actionProbability[i].action, action)) return actionProbability[i].value;
+    return useGeneral ? probability : 100;
+  }
 };
 
 inline Settings settings;
@@ -37,9 +49,18 @@ inline void parseSettingsLine(Settings& s, const char* line) {
   if (!strncmp(line, "\xEF\xBB\xBF", 3)) line += 3;  // UTF-8 byte order mark (BOM) at the start of the file
   char key[32];
   long v;
-  if (sscanf(line, " %31[a-z_] = %ld", key, &v) != 2) return;  // also ignores comments (#)
+  if (sscanf(line, " %31[a-z_.] = %ld", key, &v) != 2) return;  // also ignores comments (#)
   auto is = [&](const char* k, long min, long max) { return !strcmp(key, k) && v >= min && v <= max; };
   if (!strcmp(key, "cpu_mhz") && (v == 80 || v == 160 || v == 240)) s.cpuMhz = v;
+  else if (is("probability", 0, 100)) s.probability = v;
+  else if (!strncmp(key, "probability.", 12)) {
+    const char* action = key + 12;
+    if (v < 0 || v > 100 || !*action || strlen(action) >= sizeof(s.actionProbability[0].action)) return;
+    if (s.nActionProbabilities >= Settings::MAX_ACTION_PROBABILITIES) return;
+    auto& p = s.actionProbability[s.nActionProbabilities++];
+    strcpy(p.action, action);
+    p.value = v;
+  }
   else if (is("sleep_s", 0, 86400)) s.sleepIdleMs = (uint32_t)v * 1000;
   else if (is("cpi", 100, 12000)) s.cpi = v;
   else if (is("invert_x", 0, 1)) s.invertX = v;

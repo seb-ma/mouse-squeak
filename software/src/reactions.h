@@ -3,9 +3,9 @@
 
 // "Listener": maps an action (click, movement, wheel...) to a sound and/or a vibration chosen
 // in a directory of the SD card: /actions/<action_name>/
-//   *.wav          possible sounds (one at random)
+//   *.wav          possible sounds (one at random, weighted by "name@3.wav", see pick.h)
 //   *.vib          possible vibrations (one at random): name of a built-in pattern or "power ms" lines, plus optional "repeat=N"
-//   action.cfg     optional settings (cooldown_ms, threshold, window_ms, volume, led=RRGGBB:ms), see action_config.h
+//   action.cfg     optional settings (cooldown_ms, threshold, window_ms, volume, probability, led=RRGGBB:ms), see action_config.h
 // A sound AND a vibration are triggered together when the directory holds both.
 namespace Reactions {
 enum class Action : uint8_t {
